@@ -1,0 +1,74 @@
+
+name: Build Centrum Prezentacji WB APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pobierz repozytorium
+        uses: actions/checkout@v4
+
+      - name: Rozpakuj projekt ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ZIP_FILE="WillsonBrown_Centrum_Prezentacji_GITHUB.zip"
+
+          if [ -f "$ZIP_FILE" ]; then
+            mkdir -p project
+            unzip -q "$ZIP_FILE" -d project
+            PROJECT_DIR=$(find project -type f -name settings.gradle.kts -printf '%h\n' | head -n 1)
+          elif [ -f "settings.gradle.kts" ]; then
+            PROJECT_DIR="."
+          else
+            echo "Nie znaleziono projektu ani ZIP."
+            exit 1
+          fi
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Nie znaleziono settings.gradle.kts"
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Ustaw Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Przygotuj Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Skonfiguruj Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Zainstaluj Android SDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Zbuduj APK
+        run: gradle --no-daemon clean assembleDebug
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Udostępnij APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Centrum-Prezentacji-WB-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
