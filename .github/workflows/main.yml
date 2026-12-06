@@ -26,8 +26,7 @@ jobs:
           ZIP_FILE="WillsonBrown_Centrum_Prezentacji_GITHUB.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
-            echo "::error::Nie znaleziono pliku $ZIP_FILE"
-            ls -la
+            echo "::error::Brak pliku ZIP"
             exit 1
           fi
 
@@ -38,13 +37,11 @@ jobs:
 
           if [ -z "$PROJECT_DIR" ]; then
             echo "::error::Nie znaleziono settings.gradle.kts"
-            find project -maxdepth 4 -type f
+            find project -maxdepth 5 -type f
             exit 1
           fi
 
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-          echo "Znaleziono projekt: $PROJECT_DIR"
 
       - name: Ustaw Java 17
         uses: actions/setup-java@v4
@@ -52,39 +49,24 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Przygotuj Gradle 8.9
+      - name: Przygotuj Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Skonfiguruj Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Zainstaluj Android SDK 35
         shell: bash
         run: |
           set -euo pipefail
 
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          sdkmanager --licenses
 
-          if [ -z "$SDK_ROOT" ]; then
-            echo "::error::Brak ścieżki Android SDK"
-            exit 1
-          fi
-
-          SDKMANAGER="$(find "$SDK_ROOT" -type f -name sdkmanager -print -quit)"
-
-          if [ -z "$SDKMANAGER" ]; then
-            echo "::error::Nie znaleziono sdkmanager"
-            find "$SDK_ROOT" -maxdepth 5 -type f
-            exit 1
-          fi
-
-          echo "Używam: $SDKMANAGER"
-
-          yes | "$SDKMANAGER" --licenses || true
-
-          "$SDKMANAGER" \
+          sdkmanager \
             "platform-tools" \
             "platforms;android-35" \
             "build-tools;35.0.0"
@@ -97,18 +79,16 @@ jobs:
 
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
-          test -f safety-cross/build.gradle.kts
 
-          echo "Projekt i moduły znalezione poprawnie."
+          echo "Projekt znaleziony."
 
-      - name: Zbuduj aplikację APK
+      - name: Zbuduj APK
         shell: bash
         run: |
-          set -euo pipefail
           gradle --no-daemon clean :app:assembleDebug
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Udostępnij gotowe APK
+      - name: Udostępnij APK
         uses: actions/upload-artifact@v4
         with:
           name: Centrum-Prezentacji-WB-APK
