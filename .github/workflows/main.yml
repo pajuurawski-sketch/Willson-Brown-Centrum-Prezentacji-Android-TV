@@ -55,12 +55,14 @@ jobs:
           gradle-version: '8.9'
 
       - name: Skonfiguruj Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Zainstaluj Android SDK
+        shell: bash
         run: |
+          set -euo pipefail
           yes | sdkmanager --licenses
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Zbuduj APK
         run: gradle --no-daemon clean assembleDebug
