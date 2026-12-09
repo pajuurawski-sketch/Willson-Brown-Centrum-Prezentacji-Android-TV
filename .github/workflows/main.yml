@@ -33,6 +33,15 @@ jobs:
           mkdir -p project
           unzip -q "$ZIP_FILE" -d project
 
+          # Gdy ZIP jest zagnieżdżony (paczka w paczce), rozpakuj go ponownie
+          if [ -z "$(find project -type f -name settings.gradle.kts | head -n 1)" ]; then
+            INNER_ZIP="$(find project -type f -name 'WillsonBrown_Centrum_Prezentacji_GITHUB.zip' | head -n 1)"
+            if [ -n "$INNER_ZIP" ]; then
+              mkdir -p project/inner
+              unzip -q "$INNER_ZIP" -d project/inner
+            fi
+          fi
+
           PROJECT_DIR="$(find project -type f -name settings.gradle.kts -printf '%h\n' | head -n 1)"
 
           if [ -z "$PROJECT_DIR" ]; then
